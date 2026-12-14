@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FIXIT – Quick, Reliable Repairs Done Right At Home</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="container navbar-inner">
+    <a href="/" class="navbar-brand">FIX<span>IT</span></a>
+    <button class="hamburger" id="hamburger" aria-label="Menu">
+      <span></span><span></span><span></span>
+    </button>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="/#services">Explore</a></li>
+      <li><a href="/categories">Categories</a></li>
+      <li><a href="/find-pros">Find Pros</a></li>
+      <li><a href="/dashboard#report" id="reportProblemLink">Report a Problem</a></li>
+    </ul>
+    <div class="nav-actions">
+      <div style="position:relative" id="notifWrapper"></div>
+      <a href="/login" class="btn btn-outline btn-sm" id="signInBtn">Sign In</a>
+      <a href="/register" class="btn btn-primary btn-sm" id="registerBtn">Register</a>
+      <a href="/dashboard" class="btn btn-primary btn-sm" id="dashboardBtn" style="display:none">Dashboard</a>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-content">
+      <div class="hero-badge">✅ Verified Professionals &amp; Guaranteed Repairs</div>
+      <h1>Quick, Reliable Repairs<br><span>Done Right At Home.</span></h1>
+      <p>Facing a leaking faucet, electrical hazard, broken AC, or faulty appliance? Book certified handymen in seconds and track your service in real time.</p>
+      <div class="hero-search">
+        <input type="text" id="heroSearch" placeholder="What needs fixing today?" autocomplete="off">
+        <button class="btn btn-primary" onclick="handleHeroSearch()">Find a Pro</button>
+      </div>
+      <div class="hero-trust">
+        <div class="trust-item"><div class="trust-icon">⚡</div> Same-Day Booking</div>
+        <div class="trust-item"><div class="trust-icon">🛡️</div> 100% Background-Checked</div>
+        <div class="trust-item"><div class="trust-icon">⭐</div> 4.9/5 Rating</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUICK SERVICES -->
+<section class="section" id="services">
+  <div class="container">
+    <div class="text-center mb-6">
+      <h2>Popular Services</h2>
+      <p class="text-muted mt-2">Choose from our most-booked home repair categories</p>
+    </div>
+    <div class="grid-4" id="servicesGrid">
+      <div class="flex-center" style="grid-column:1/-1;padding:2rem"><div class="spinner"></div></div>
+    </div>
+    <div class="text-center mt-8">
+      <a href="/categories" class="btn btn-outline btn-lg">View All Categories →</a>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section" style="background:var(--color-surface)">
+  <div class="container">
+    <div class="text-center mb-6">
+      <h2>How FIXIT Works</h2>
+      <p class="text-muted mt-2">Get your home repaired in 3 simple steps</p>
+    </div>
+    <div class="grid-3">
+      <div class="card text-center">
+        <div style="font-size:2.5rem;margin-bottom:1rem">📋</div>
+        <h3>1. Report Your Problem</h3>
+        <p class="text-muted mt-2" style="font-size:0.9375rem">Describe the issue, upload photos, and share your location. We create a permanent service ticket.</p>
+      </div>
+      <div class="card text-center">
+        <div style="font-size:2.5rem;margin-bottom:1rem">🔍</div>
+        <h3>2. Get Matched</h3>
+        <p class="text-muted mt-2" style="font-size:0.9375rem">Our system finds verified professionals near you based on your location and service category.</p>
+      </div>
+      <div class="card text-center">
+        <div style="font-size:2.5rem;margin-bottom:1rem">✅</div>
+        <h3>3. Track &amp; Complete</h3>
+        <p class="text-muted mt-2" style="font-size:0.9375rem">Chat with your pro, negotiate price, track progress in real time, and pay cash on completion.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURED PROS -->
+<section class="section">
+  <div class="container">
+    <div class="flex-between mb-6">
+      <div>
+        <h2>Top Professionals</h2>
+        <p class="text-muted mt-2">Verified experts ready to help you</p>
+      </div>
+      <a href="/find-pros" class="btn btn-outline">View All Pros</a>
+    </div>
+    <div class="grid-3" id="featuredPros">
+      <div class="flex-center" style="grid-column:1/-1;padding:2rem"><div class="spinner"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="section" style="background:linear-gradient(135deg,#0f172a,#0d9488);color:#fff">
+  <div class="container text-center">
+    <h2 style="color:#fff;font-size:2rem">Ready to Fix Something?</h2>
+    <p style="color:rgba(255,255,255,0.8);margin:1rem auto 2rem;max-width:500px">Join thousands of homeowners who trust FIXIT for fast, reliable home repairs.</p>
+    <div class="flex-center gap-4" style="flex-wrap:wrap">
+      <a href="/register" class="btn btn-secondary btn-lg">Start Repair Request</a>
+      <a href="/find-pros" class="btn btn-lg" style="background:rgba(255,255,255,0.15);color:#fff;border-color:rgba(255,255,255,0.3)">Find a Pro</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">FIX<span>IT</span></div>
+        <p class="footer-desc">Quick, Reliable Repairs Done Right At Home. Connecting homeowners with verified professionals since 2024.</p>
+      </div>
+      <div>
+        <div class="footer-heading">Services</div>
+        <ul class="footer-links">
+          <li><a href="/categories">All Categories</a></li>
+          <li><a href="/find-pros">Find Professionals</a></li>
+          <li><a href="/dashboard#report">Report a Problem</a></li>
+          <li><a href="/dashboard">My Tickets</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-heading">Company</div>
+        <ul class="footer-links">
+          <li><a href="#">About FIXIT</a></li>
+          <li><a href="#">How It Works</a></li>
+          <li><a href="#">Become a Pro</a></li>
+          <li><a href="#">Contact Us</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="footer-heading">Help</div>
+        <ul class="footer-links">
+          <li><a href="#">Help Center</a></li>
+          <li><a href="#">Terms of Service</a></li>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">Safety</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2024 FIXIT Platform. All rights reserved. | Built with ❤️ for reliable home repairs.</p>
+    </div>
+  </div>
+</footer>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/notifications.js"></script>
+<script>
+  // Load services
+  async function loadServices() {
+    const grid = document.getElementById('servicesGrid');
+    const res = await API.get('/api/categories?active=true');
+    if (!res.success) { grid.innerHTML = '<p class="text-muted">Failed to load services</p>'; return; }
+    const cats = res.categories.slice(0, 8);
+    grid.innerHTML = cats.map(c => `
+      <div class="service-card" onclick="window.location='/categories?cat=${c.slug}'">
+        <div class="service-icon">${c.icon}</div>
+        <div class="service-name">${c.name}</div>
+        <div class="service-desc">${c.description}</div>
+        <div class="service-price">Starting ₹${c.starting_price}</div>
+        <div class="service-providers">${c.provider_count} pros available</div>
+        <button class="btn btn-primary btn-sm mt-4" onclick="event.stopPropagation();bookNow(${c.id})">Book Now</button>
+      </div>
+    `).join('');
+  }
+
+  async function loadFeaturedPros() {
+    const grid = document.getElementById('featuredPros');
+    const res = await API.get('/api/providers?limit=3');
+    if (!res.success || !res.providers.length) {
+      grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="empty-state-icon">👷</div><h3>No professionals yet</h3><p>Be the first to register as a professional!</p></div>';
+      return;
+    }
+    grid.innerHTML = res.providers.slice(0, 3).map(p => renderProviderCard(p)).join('');
+  }
+
+  function renderProviderCard(p) {
+    const initials = p.full_name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+    const avatar = p.avatar ? `<img src="${p.avatar}" alt="${p.full_name}" style="width:64px;height:64px;border-radius:50%;object-fit:cover">` : `<div class="provider-avatar">${initials}</div>`;
+    const stars = '★'.repeat(Math.round(p.average_rating||0)) + '☆'.repeat(5-Math.round(p.average_rating||0));
+    return `
+      <div class="provider-card">
+        <div class="flex gap-4" style="align-items:flex-start">
+          ${avatar}
+          <div style="flex:1">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start">
+              <div>
+                <div style="font-weight:700;font-size:1rem">${p.full_name}</div>
+                <div class="text-muted text-sm">${p.main_trade}</div>
+              </div>
+              <span class="verified-badge">✓ Verified</span>
+            </div>
+            <div class="provider-rating mt-2">${stars} <span style="color:var(--color-text-muted);font-weight:400">(${p.review_count||0})</span></div>
+            <div class="text-sm text-muted mt-2">₹${p.hourly_rate||0}/hr · ${p.experience||0} yrs exp</div>
+          </div>
+        </div>
+        <div class="flex gap-2 mt-4">
+          <a href="/find-pros?id=${p.id}" class="btn btn-outline btn-sm" style="flex:1">View Profile</a>
+          <button class="btn btn-primary btn-sm" style="flex:1" onclick="hireProvider(${p.id})">Hire Now</button>
+        </div>
+      </div>`;
+  }
+
+  function handleHeroSearch() {
+    const q = document.getElementById('heroSearch').value.trim();
+    if (q) window.location = `/find-pros?search=${encodeURIComponent(q)}`;
+    else window.location = '/find-pros';
+  }
+
+  document.getElementById('heroSearch').addEventListener('keydown', e => { if (e.key === 'Enter') handleHeroSearch(); });
+
+  function bookNow(categoryId) {
+    const user = Auth.getUser();
+    if (!user) { window.location = '/login?redirect=/dashboard%23report'; return; }
+    window.location = `/dashboard#report?cat=${categoryId}`;
+  }
+
+  function hireProvider(providerId) {
+    const user = Auth.getUser();
+    if (!user) { window.location = '/login'; return; }
+    window.location = `/find-pros?id=${providerId}`;
+  }
+
+  // Hamburger
+  document.getElementById('hamburger').addEventListener('click', () => {
+    document.getElementById('navLinks').classList.toggle('open');
+  });
+
+  // Init
+  loadServices();
+  loadFeaturedPros();
+  Auth.updateNavbar();
+  Notifications.initNavbar();
+</script>
+</body>
+</html>

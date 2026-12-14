@@ -1,0 +1,17 @@
+{
+  "name": "fixit",
+  "version": "1.0.0",
+  "description": "FIXIT - Home Services Booking and Repair Management Platform",
+  "main": "backend/server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node backend/server.js",
+    "dev": "node --watch backend/server.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "nodemailer": "^6.9.14"
+  }
+}

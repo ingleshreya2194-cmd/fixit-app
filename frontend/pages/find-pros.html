@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Find Professionals – FIXIT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<nav class="navbar">
+  <div class="container navbar-inner">
+    <a href="/" class="navbar-brand">FIX<span>IT</span></a>
+    <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="/#services">Explore</a></li>
+      <li><a href="/categories">Categories</a></li>
+      <li><a href="/find-pros" class="active">Find Pros</a></li>
+      <li><a href="/dashboard#report">Report a Problem</a></li>
+    </ul>
+    <div class="nav-actions">
+      <div style="position:relative" id="notifWrapper"></div>
+      <a href="/login" class="btn btn-outline btn-sm" id="signInBtn">Sign In</a>
+      <a href="/register" class="btn btn-primary btn-sm" id="registerBtn">Register</a>
+      <a href="/dashboard" class="btn btn-primary btn-sm" id="dashboardBtn" style="display:none">Dashboard</a>
+    </div>
+  </div>
+</nav>
+
+<div style="background:linear-gradient(135deg,#0f172a,#0d9488);padding:3rem 0;color:#fff">
+  <div class="container">
+    <h1 style="color:#fff;font-size:2rem;margin-bottom:0.5rem">Find Professionals</h1>
+    <p style="color:rgba(255,255,255,0.8)">Verified experts ready to fix your home problems</p>
+  </div>
+</div>
+
+<section class="section">
+  <div class="container">
+    <!-- Filters -->
+    <div class="card mb-6" style="padding:1.25rem">
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end">
+        <div style="flex:1;min-width:200px">
+          <label class="form-label">Search</label>
+          <input type="text" class="form-control" id="searchInput" placeholder="Name, skill or trade..." oninput="debounceSearch()">
+        </div>
+        <div style="min-width:180px">
+          <label class="form-label">Category</label>
+          <select class="form-control" id="categoryFilter" onchange="loadProviders()">
+            <option value="">All Categories</option>
+          </select>
+        </div>
+        <div style="min-width:140px">
+          <label class="form-label">Min Rating</label>
+          <select class="form-control" id="ratingFilter" onchange="loadProviders()">
+            <option value="0">Any Rating</option>
+            <option value="3">3+ Stars</option>
+            <option value="4">4+ Stars</option>
+            <option value="4.5">4.5+ Stars</option>
+          </select>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="clearFilters()" style="margin-bottom:1px">Clear</button>
+      </div>
+    </div>
+
+    <div id="prosGrid" class="grid-3">
+      <div class="flex-center" style="grid-column:1/-1;padding:3rem"><div class="spinner" style="width:40px;height:40px;border-width:4px"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Provider Profile Modal -->
+<div class="modal-overlay" id="proModal">
+  <div class="modal" style="max-width:600px">
+    <div class="modal-header">
+      <h3 class="modal-title" id="proModalName">Provider Profile</h3>
+      <button class="modal-close" onclick="Modal.close('proModal')">×</button>
+    </div>
+    <div id="proModalContent"></div>
+  </div>
+</div>
+
+<footer class="footer">
+  <div class="container">
+    <div class="footer-bottom"><p>&copy; 2024 FIXIT Platform. All rights reserved.</p></div>
+  </div>
+</footer>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/notifications.js"></script>
+<script>
+  let searchTimer = null;
+
+  document.getElementById('hamburger').addEventListener('click', () => {
+    document.getElementById('navLinks').classList.toggle('open');
+  });
+
+  async function loadCategories() {
+    const res = await API.get('/api/categories?active=true');
+    if (!res.success) return;
+    const sel = document.getElementById('categoryFilter');
+    res.categories.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.slug; opt.textContent = c.name;
+      sel.appendChild(opt);
+    });
+    const params = new URLSearchParams(window.location.search);
+    const cat = params.get('category');
+    if (cat) sel.value = cat;
+  }
+
+  function debounceSearch() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(loadProviders, 400);
+  }
+
+  function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('categoryFilter').value = '';
+    document.getElementById('ratingFilter').value = '0';
+    loadProviders();
+  }
+
+  async function loadProviders() {
+    const grid = document.getElementById('prosGrid');
+    grid.innerHTML = '<div class="flex-center" style="grid-column:1/-1;padding:3rem"><div class="spinner" style="width:40px;height:40px;border-width:4px"></div></div>';
+
+    const search = document.getElementById('searchInput').value;
+    const category = document.getElementById('categoryFilter').value;
+    const rating = document.getElementById('ratingFilter').value;
+
+    let url = '/api/providers?';
+    if (search) url += 'search=' + encodeURIComponent(search) + '&';
+    if (category) url += 'category=' + category + '&';
+    if (rating && rating !== '0') url += 'rating=' + rating + '&';
+
+    const res = await API.get(url);
+    if (!res.success) { grid.innerHTML = '<p class="text-muted" style="grid-column:1/-1">Failed to load providers</p>'; return; }
+
+    if (!res.providers.length) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+        <div class="empty-state-icon">👷</div>
+        <h3>No professionals found</h3>
+        <p>Try different filters or check back later.</p>
+      </div>`;
+      return;
+    }
+
+    grid.innerHTML = res.providers.map(renderProCard).join('');
+
+    // Check if specific ID requested
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('id');
+    if (id) {
+      const p = res.providers.find(p => p.id === parseInt(id));
+      if (p) viewProvider(p.id);
+    }
+  }
+
+  function renderProCard(p) {
+    const initials = p.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    const avatar = p.avatar
+      ? `<img src="${p.avatar}" alt="${p.full_name}" style="width:64px;height:64px;border-radius:50%;object-fit:cover">`
+      : `<div class="provider-avatar">${initials}</div>`;
+    const rating = p.average_rating || 0;
+    const stars = '★'.repeat(Math.round(rating)) + '☆'.repeat(5 - Math.round(rating));
+    return `
+    <div class="provider-card">
+      <div class="flex gap-4" style="align-items:flex-start">
+        ${avatar}
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem">
+            <div>
+              <div style="font-weight:700;font-size:1rem">${p.full_name}</div>
+              <div class="text-muted text-sm">${p.main_trade}</div>
+            </div>
+            <span class="verified-badge">✓ Verified</span>
+          </div>
+          <div class="provider-rating mt-2">${stars} <span style="color:var(--color-text-muted);font-weight:400">(${p.review_count || 0})</span></div>
+          <div class="text-sm text-muted mt-1">₹${p.hourly_rate || 0}/hr · ${p.experience || 0} yrs exp · ${p.district || 'Any Area'}</div>
+          ${p.category_name ? '<div class="text-xs mt-1" style="color:var(--color-primary)">📂 ' + p.category_name + '</div>' : ''}
+        </div>
+      </div>
+      <div class="flex gap-2 mt-4">
+        <button class="btn btn-outline btn-sm" style="flex:1" onclick="viewProvider(${p.id})">View Profile</button>
+        <button class="btn btn-primary btn-sm" style="flex:1" onclick="hireProvider(${p.id})">Hire Now</button>
+      </div>
+    </div>`;
+  }
+
+  async function viewProvider(id) {
+    Modal.open('proModal');
+    document.getElementById('proModalContent').innerHTML = '<div class="flex-center" style="padding:3rem"><div class="spinner" style="width:36px;height:36px;border-width:4px"></div></div>';
+
+    const res = await API.get('/api/providers/' + id);
+    if (!res.success) { document.getElementById('proModalContent').innerHTML = '<p class="text-muted">Failed to load profile</p>'; return; }
+
+    const p = res.provider;
+    document.getElementById('proModalName').textContent = p.full_name;
+    const initials = p.full_name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    const rating = p.average_rating || 0;
+    const stars = '★'.repeat(Math.round(rating)) + '☆'.repeat(5 - Math.round(rating));
+
+    document.getElementById('proModalContent').innerHTML = `
+      <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem">
+        <div class="provider-avatar" style="width:80px;height:80px;font-size:2rem">${initials}</div>
+        <div>
+          <div style="font-size:1.125rem;font-weight:700">${p.full_name}</div>
+          <div class="text-muted">${p.main_trade}</div>
+          <div class="provider-rating mt-1">${stars} <span style="font-weight:400;color:var(--color-text-muted)">(${p.review_count || 0} reviews)</span></div>
+          <span class="verified-badge mt-1">✓ Verified Professional</span>
+        </div>
+      </div>
+      <div class="grid-2 mb-4" style="gap:0.75rem">
+        <div class="stat-card"><div class="stat-value" style="font-size:1.5rem">₹${p.hourly_rate || 0}</div><div class="stat-label">Per Hour</div></div>
+        <div class="stat-card"><div class="stat-value" style="font-size:1.5rem">${p.experience || 0}</div><div class="stat-label">Years Exp.</div></div>
+      </div>
+      ${p.description ? '<p style="color:var(--color-text-main);margin-bottom:1rem">' + p.description + '</p>' : ''}
+      ${p.skills ? '<div class="mb-4"><h4>Skills</h4><p class="text-sm text-muted mt-1">' + p.skills + '</p></div>' : ''}
+      ${p.district ? '<p class="text-sm text-muted mb-4">📍 Serves: ' + p.district + '</p>' : ''}
+      <div style="display:flex;gap:0.75rem">
+        <button class="btn btn-primary btn-full" onclick="hireProvider(${p.id}); Modal.close('proModal')">Hire This Professional</button>
+      </div>
+    `;
+  }
+
+  function hireProvider(providerId) {
+    Auth.load().then(user => {
+      if (!user) { window.location = '/login'; return; }
+      window.location = '/dashboard#report';
+    });
+  }
+
+  async function init() {
+    await loadCategories();
+    await loadProviders();
+    Auth.updateNavbar();
+    Notifications.initNavbar();
+  }
+
+  init();
+</script>
+</body>
+</html>

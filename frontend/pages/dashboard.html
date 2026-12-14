@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard – FIXIT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- Report Modal -->
+<div class="modal-overlay" id="reportModal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <h3 class="modal-title">📋 Report a Problem</h3>
+      <button class="modal-close" onclick="Modal.close('reportModal')">×</button>
+    </div>
+    <div id="reportAlert"></div>
+    <form id="reportForm" onsubmit="submitReport(event)">
+      <div class="form-group">
+        <label class="form-label">Service Category <span class="required">*</span></label>
+        <select class="form-control" id="repCategory" required>
+          <option value="">Select a category...</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Problem Title <span class="required">*</span></label>
+        <input type="text" class="form-control" id="repTitle" placeholder="e.g. Leaking pipe in kitchen" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Describe the Problem <span class="required">*</span></label>
+        <textarea class="form-control" id="repDesc" placeholder="Describe what's broken, when it started, and any other details..." rows="4" required></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Urgency</label>
+        <select class="form-control" id="repUrgency">
+          <option value="normal">Normal</option>
+          <option value="urgent">Urgent</option>
+          <option value="emergency">Emergency</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Your Address <span class="required">*</span></label>
+        <input type="text" class="form-control" id="repAddress" placeholder="Full address where repair is needed" required>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">District</label>
+          <input type="text" class="form-control" id="repDistrict" placeholder="e.g. Pune">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Pincode</label>
+          <input type="text" class="form-control" id="repPincode" placeholder="6-digit pincode">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Preferred Date</label>
+          <input type="date" class="form-control" id="repDate">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Time Slot</label>
+          <select class="form-control" id="repTime">
+            <option value="">Any time</option>
+            <option value="morning">Morning (8am–12pm)</option>
+            <option value="afternoon">Afternoon (12pm–4pm)</option>
+            <option value="evening">Evening (4pm–8pm)</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full btn-lg" id="reportSubmitBtn">Submit Repair Request</button>
+    </form>
+  </div>
+</div>
+
+<!-- Ticket Detail Modal -->
+<div class="modal-overlay" id="ticketModal">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-header">
+      <h3 class="modal-title" id="ticketModalTitle">Ticket Details</h3>
+      <button class="modal-close" onclick="Modal.close('ticketModal')">×</button>
+    </div>
+    <div id="ticketModalContent"></div>
+  </div>
+</div>
+
+<!-- Review Modal -->
+<div class="modal-overlay" id="reviewModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">⭐ Leave a Review</h3>
+      <button class="modal-close" onclick="Modal.close('reviewModal')">×</button>
+    </div>
+    <div id="reviewAlert"></div>
+    <div class="form-group">
+      <label class="form-label">Rating</label>
+      <div class="star-rating" id="starRating">
+        <span class="star" data-val="1" onclick="setRating(1)">★</span>
+        <span class="star" data-val="2" onclick="setRating(2)">★</span>
+        <span class="star" data-val="3" onclick="setRating(3)">★</span>
+        <span class="star" data-val="4" onclick="setRating(4)">★</span>
+        <span class="star" data-val="5" onclick="setRating(5)">★</span>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Comment</label>
+      <textarea class="form-control" id="reviewComment" placeholder="Share your experience..." rows="3"></textarea>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="submitReview()">Submit Review</button>
+  </div>
+</div>
+
+<!-- Dashboard Layout -->
+<div class="dashboard-layout">
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header" style="display:flex;align-items:center;justify-content:space-between">
+      <a href="/" class="navbar-brand" style="font-size:1.25rem">FIX<span>IT</span></a>
+      <button class="btn-ghost btn-sm" onclick="closeSidebar()" style="display:none" id="sidebarClose">×</button>
+    </div>
+    <nav class="sidebar-nav" id="sidebarNav">
+      <a href="#overview" onclick="showSection('overview')" class="active" id="nav-overview">
+        <span class="nav-icon">🏠</span> Overview
+      </a>
+      <a href="#tickets" onclick="showSection('tickets')" id="nav-tickets">
+        <span class="nav-icon">🎫</span> My Tickets
+      </a>
+      <a href="#report" onclick="openReportModal()" id="nav-report">
+        <span class="nav-icon">➕</span> Report Problem
+      </a>
+      <a href="#profile" onclick="showSection('profile')" id="nav-profile">
+        <span class="nav-icon">👤</span> My Profile
+      </a>
+      <a href="#notifications" onclick="showSection('notifications')" id="nav-notifications">
+        <span class="nav-icon">🔔</span> Notifications
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <div id="sidebarUser" style="margin-bottom:0.75rem;font-size:0.875rem;font-weight:600;color:var(--color-text-main)"></div>
+      <button class="btn btn-ghost btn-sm btn-full" onclick="Auth.logout()" style="justify-content:flex-start;gap:0.5rem">
+        <span>🚪</span> Sign Out
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="dashboard-main">
+    <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1rem" class="mobile-only" style="display:none">
+      <button class="btn btn-ghost btn-sm" onclick="openSidebar()" id="mobilMenuBtn">☰ Menu</button>
+    </div>
+
+    <!-- Overview -->
+    <div id="section-overview" class="section-panel">
+      <div class="dashboard-header">
+        <h1 id="welcomeMsg">Welcome back! 👋</h1>
+        <p>Manage your repair requests and track progress</p>
+      </div>
+      <div class="stats-grid" id="overviewStats">
+        <div class="stat-card"><div class="stat-value" id="st-total">-</div><div class="stat-label">Total Tickets</div></div>
+        <div class="stat-card"><div class="stat-value" id="st-pending">-</div><div class="stat-label">Pending</div></div>
+        <div class="stat-card"><div class="stat-value" id="st-active">-</div><div class="stat-label">Active</div></div>
+        <div class="stat-card"><div class="stat-value" id="st-done">-</div><div class="stat-label">Completed</div></div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem">
+        <h2 style="font-size:1.125rem">Recent Tickets</h2>
+        <button class="btn btn-primary btn-sm" onclick="openReportModal()">+ New Request</button>
+      </div>
+      <div id="recentTickets"></div>
+    </div>
+
+    <!-- Tickets -->
+    <div id="section-tickets" class="section-panel" style="display:none">
+      <div class="dashboard-header">
+        <h1>My Tickets</h1>
+        <p>All your repair requests</p>
+      </div>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.5rem;align-items:center">
+        <select class="form-control" id="ticketFilter" onchange="loadTickets()" style="max-width:180px">
+          <option value="">All Status</option>
+          <option value="pending">Pending</option>
+          <option value="accepted">Accepted</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <button class="btn btn-primary btn-sm" onclick="openReportModal()">+ New Request</button>
+      </div>
+      <div id="ticketsContainer"></div>
+    </div>
+
+    <!-- Profile -->
+    <div id="section-profile" class="section-panel" style="display:none">
+      <div class="dashboard-header">
+        <h1>My Profile</h1>
+        <p>Manage your account information</p>
+      </div>
+      <div class="card" style="max-width:560px">
+        <div id="profileContent">
+          <div class="flex-center"><div class="spinner"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Notifications -->
+    <div id="section-notifications" class="section-panel" style="display:none">
+      <div class="dashboard-header">
+        <h1>Notifications</h1>
+        <p>Your recent activity and updates</p>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:1rem">
+        <button class="btn btn-outline btn-sm" onclick="markAllRead()">Mark All Read</button>
+      </div>
+      <div id="notificationsContainer"></div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/notifications.js"></script>
+<script>
+  let currentUser = null;
+  let selectedRating = 0;
+  let reviewRequestId = null;
+
+  // Mobile sidebar
+  function openSidebar() {
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('sidebarOverlay').classList.add('open');
+    document.getElementById('sidebarClose').style.display = 'inline-flex';
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('open');
+  }
+
+  function showSection(name) {
+    document.querySelectorAll('.section-panel').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.sidebar-nav a').forEach(el => el.classList.remove('active'));
+    document.getElementById('section-' + name).style.display = 'block';
+    const navEl = document.getElementById('nav-' + name);
+    if (navEl) navEl.classList.add('active');
+    closeSidebar();
+    if (name === 'tickets') loadTickets();
+    if (name === 'profile') loadProfile();
+    if (name === 'notifications') loadNotificationsPage();
+  }
+
+  async function init() {
+    const user = await Auth.load();
+    if (!user) { window.location = '/login?redirect=/dashboard'; return; }
+    currentUser = user;
+    document.getElementById('welcomeMsg').textContent = 'Welcome back, ' + user.full_name.split(' ')[0] + '! 👋';
+    document.getElementById('sidebarUser').textContent = user.full_name;
+
+    // Mobile menu button visibility
+    if (window.innerWidth <= 768) {
+      document.getElementById('mobilMenuBtn').style.display = 'inline-flex';
+    }
+
+    // Handle hash
+    const hash = window.location.hash.replace('#', '');
+    if (hash === 'report') openReportModal();
+    else if (hash === 'tickets') showSection('tickets');
+    else if (hash === 'notifications') showSection('notifications');
+
+    loadOverview();
+    loadCategories();
+    Notifications.initNavbar();
+  }
+
+  async function loadOverview() {
+    const res = await API.get('/api/requests/my');
+    if (!res.success) return;
+    const all = res.requests || [];
+    document.getElementById('st-total').textContent = all.length;
+    document.getElementById('st-pending').textContent = all.filter(r => r.status === 'pending').length;
+    document.getElementById('st-active').textContent = all.filter(r => ['accepted','in_progress'].includes(r.status)).length;
+    document.getElementById('st-done').textContent = all.filter(r => r.status === 'completed').length;
+
+    const recent = all.slice(0, 5);
+    if (!recent.length) {
+      document.getElementById('recentTickets').innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">🔧</div>
+          <h3>No repair requests yet</h3>
+          <p>Submit your first repair request to get started!</p>
+          <button class="btn btn-primary mt-4" onclick="openReportModal()">Report a Problem</button>
+        </div>`;
+      return;
+    }
+    document.getElementById('recentTickets').innerHTML = recent.map(renderTicketCard).join('');
+  }
+
+  async function loadTickets() {
+    const container = document.getElementById('ticketsContainer');
+    container.innerHTML = '<div class="flex-center" style="padding:3rem"><div class="spinner" style="width:36px;height:36px;border-width:4px"></div></div>';
+    const status = document.getElementById('ticketFilter').value;
+    const res = await API.get('/api/requests/my' + (status ? '?status=' + status : ''));
+    if (!res.success) { container.innerHTML = '<p class="text-muted">Failed to load tickets</p>'; return; }
+    if (!res.requests.length) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🎫</div><h3>No tickets found</h3><p>No repair requests match your filter.</p></div>';
+      return;
+    }
+    container.innerHTML = res.requests.map(renderTicketCard).join('');
+  }
+
+  function renderTicketCard(r) {
+    return `<div class="ticket-card mb-4" onclick="viewTicket(${r.id})">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem">
+        <div>
+          <div class="ticket-ref">${r.ticket_reference}</div>
+          <div class="ticket-title">${r.title}</div>
+        </div>
+        ${Format.statusBadge(r.status)}
+      </div>
+      <div class="ticket-meta mt-2">
+        <span>📂 ${r.category_name}</span>
+        <span>📅 ${Format.date(r.created_at)}</span>
+        ${r.provider_name ? '<span>👷 ' + r.provider_name + '</span>' : ''}
+        ${r.proposed_amount ? '<span>💰 ₹' + r.proposed_amount + '</span>' : ''}
+      </div>
+    </div>`;
+  }
+
+  async function viewTicket(id) {
+    Modal.open('ticketModal');
+    document.getElementById('ticketModalContent').innerHTML = '<div class="flex-center" style="padding:3rem"><div class="spinner" style="width:36px;height:36px;border-width:4px"></div></div>';
+    const res = await API.get('/api/requests/' + id);
+    if (!res.success) {
+      document.getElementById('ticketModalContent').innerHTML = '<p class="text-muted">Failed to load ticket</p>';
+      return;
+    }
+    const r = res.request;
+    document.getElementById('ticketModalTitle').textContent = r.ticket_reference;
+    let photos = [];
+    try { photos = JSON.parse(r.photographs || '[]'); } catch {}
+
+    let html = `
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem">
+        <h3>${r.title}</h3>
+        ${Format.statusBadge(r.status)}
+      </div>
+      <div class="alert alert-info" style="margin-bottom:1rem">
+        <div><strong>Category:</strong> ${r.category_name} | <strong>Urgency:</strong> ${r.urgency} | <strong>Created:</strong> ${Format.datetime(r.created_at)}</div>
+      </div>
+      <p style="color:var(--color-text-main);margin-bottom:1rem">${r.description}</p>
+      ${r.address ? '<p class="text-sm text-muted mb-4">📍 ' + r.address + (r.district ? ', ' + r.district : '') + '</p>' : ''}`;
+
+    if (photos.length) {
+      html += '<div class="ticket-photos mb-4">' + photos.map(p => `<img src="${p}" class="ticket-photo" onclick="window.open('${p}')">`).join('') + '</div>';
+    }
+
+    if (r.provider_name) {
+      html += `<div class="card mb-4" style="background:var(--color-primary-light)">
+        <h4>Assigned Provider</h4>
+        <p class="mt-2 text-sm"><strong>${r.provider_name}</strong></p>
+        ${r.provider_phone ? '<p class="text-sm text-muted">📞 ' + r.provider_phone + '</p>' : ''}
+        ${r.proposed_amount ? '<p class="text-sm mt-2">💰 Proposed: <strong>₹' + r.proposed_amount + '</strong></p>' : ''}
+      </div>`;
+    }
+
+    // Chat
+    html += `<div style="margin-top:1rem">
+      <h4 style="margin-bottom:0.75rem">Messages</h4>
+      <div class="chat-container" id="chatBox">
+        <div class="chat-messages" id="chatMessages"><div class="flex-center" style="height:100%"><div class="spinner"></div></div></div>
+        <div class="chat-input-area">
+          <input class="chat-input" id="chatInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendMsg(${r.id})">
+          <button class="btn btn-primary btn-sm" onclick="sendMsg(${r.id})">Send</button>
+        </div>
+      </div>
+    </div>`;
+
+    if (r.status === 'pending' && r.customer_id === currentUser.id) {
+      html += `<button class="btn btn-danger btn-sm mt-4" onclick="cancelTicket(${r.id})">Cancel Request</button>`;
+    }
+    if (r.status === 'completed' && r.customer_id === currentUser.id) {
+      html += `<button class="btn btn-secondary btn-sm mt-4" onclick="openReviewModal(${r.id})">Leave a Review ⭐</button>`;
+    }
+
+    document.getElementById('ticketModalContent').innerHTML = html;
+    loadMessages(r.id);
+  }
+
+  async function loadMessages(requestId) {
+    const res = await API.get('/api/requests/' + requestId + '/messages');
+    const box = document.getElementById('chatMessages');
+    if (!res.success || !res.messages.length) {
+      box.innerHTML = '<div class="empty-state" style="padding:1rem"><p>No messages yet. Start the conversation!</p></div>';
+      return;
+    }
+    box.innerHTML = res.messages.map(m => {
+      const isMine = m.sender_id === currentUser.id;
+      return `<div class="chat-bubble ${isMine ? 'sent' : 'received'}">
+        <div>${m.message}</div>
+        <div class="bubble-meta">${isMine ? 'You' : m.sender_name} · ${Format.timeAgo(m.created_at)}</div>
+      </div>`;
+    }).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function sendMsg(requestId) {
+    const inp = document.getElementById('chatInput');
+    const msg = inp.value.trim();
+    if (!msg) return;
+    inp.value = '';
+    await API.post('/api/requests/' + requestId + '/messages', { message: msg });
+    loadMessages(requestId);
+  }
+
+  async function cancelTicket(id) {
+    if (!confirm('Are you sure you want to cancel this request?')) return;
+    const res = await API.post('/api/requests/' + id + '/cancel');
+    if (res.success) { Toast.success('Request cancelled'); Modal.close('ticketModal'); loadOverview(); }
+    else Toast.error(res.message);
+  }
+
+  async function loadCategories() {
+    const res = await API.get('/api/categories?active=true');
+    if (!res.success) return;
+    const sel = document.getElementById('repCategory');
+    res.categories.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id; opt.textContent = c.icon + ' ' + c.name;
+      sel.appendChild(opt);
+    });
+    // Pre-select if hash has cat
+    const params = new URLSearchParams(window.location.search);
+    const cat = params.get('cat');
+    if (cat) sel.value = cat;
+  }
+
+  function openReportModal() {
+    Modal.open('reportModal');
+    document.getElementById('reportAlert').innerHTML = '';
+  }
+
+  async function submitReport(e) {
+    e.preventDefault();
+    const btn = document.getElementById('reportSubmitBtn');
+    btn.disabled = true; btn.innerHTML = '<div class="spinner"></div> Submitting...';
+    document.getElementById('reportAlert').innerHTML = '';
+
+    const res = await API.post('/api/requests', {
+      category_id: parseInt(document.getElementById('repCategory').value),
+      title: document.getElementById('repTitle').value,
+      description: document.getElementById('repDesc').value,
+      urgency: document.getElementById('repUrgency').value,
+      address: document.getElementById('repAddress').value,
+      district: document.getElementById('repDistrict').value,
+      pincode: document.getElementById('repPincode').value,
+      appointment_date: document.getElementById('repDate').value,
+      time_slot: document.getElementById('repTime').value
+    });
+
+    btn.disabled = false; btn.textContent = 'Submit Repair Request';
+
+    if (res.success) {
+      Toast.success('Request submitted! Ticket: ' + res.ticket_reference);
+      Modal.close('reportModal');
+      document.getElementById('reportForm').reset();
+      loadOverview();
+      showSection('tickets');
+    } else {
+      document.getElementById('reportAlert').innerHTML = '<div class="alert alert-error">' + res.message + '</div>';
+    }
+  }
+
+  function openReviewModal(requestId) {
+    reviewRequestId = requestId;
+    selectedRating = 0;
+    document.getElementById('reviewComment').value = '';
+    document.getElementById('reviewAlert').innerHTML = '';
+    document.querySelectorAll('.star').forEach(s => s.classList.remove('active'));
+    Modal.open('reviewModal');
+  }
+
+  function setRating(val) {
+    selectedRating = val;
+    document.querySelectorAll('.star').forEach(s => {
+      s.classList.toggle('active', parseInt(s.dataset.val) <= val);
+    });
+  }
+
+  async function submitReview() {
+    if (!selectedRating) { document.getElementById('reviewAlert').innerHTML = '<div class="alert alert-error">Please select a rating</div>'; return; }
+    const res = await API.post('/api/requests/' + reviewRequestId + '/reviews', {
+      rating: selectedRating,
+      comment: document.getElementById('reviewComment').value
+    });
+    if (res.success) { Toast.success('Review submitted!'); Modal.close('reviewModal'); Modal.close('ticketModal'); }
+    else document.getElementById('reviewAlert').innerHTML = '<div class="alert alert-error">' + res.message + '</div>';
+  }
+
+  async function loadProfile() {
+    const container = document.getElementById('profileContent');
+    const user = currentUser;
+    if (!user) return;
+    container.innerHTML = `
+      <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.5rem">
+        <div class="provider-avatar" style="width:72px;height:72px;font-size:1.75rem">${user.full_name.charAt(0).toUpperCase()}</div>
+        <div>
+          <div style="font-size:1.125rem;font-weight:700">${user.full_name}</div>
+          <div class="text-muted text-sm">${user.email}</div>
+          <div class="mt-2">${user.role === 'admin' ? '<span class="badge badge-warning">Admin</span>' : user.role === 'provider' || user.role === 'both' ? '<span class="badge badge-approved">Provider</span>' : '<span class="badge badge-info">Customer</span>'}</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone</label>
+        <div style="color:var(--color-text-main)">${user.phone || 'Not set'}</div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">District</label>
+        <div style="color:var(--color-text-main)">${user.district || 'Not set'}</div>
+      </div>
+      ${user.has_provider_profile ? '<div class="alert alert-info mt-4"><span>🔧 You have a provider profile.</span> <a href="/provider-dashboard">View Provider Dashboard →</a></div>' : '<div class="mt-4"><p class="text-sm text-muted mb-2">Want to earn by helping others?</p><a href="/register" class="btn btn-outline btn-sm">Become a Provider</a></div>'}
+    `;
+  }
+
+  async function loadNotificationsPage() {
+    const container = document.getElementById('notificationsContainer');
+    container.innerHTML = '<div class="flex-center" style="padding:3rem"><div class="spinner" style="width:36px;height:36px;border-width:4px"></div></div>';
+    const res = await API.get('/api/notifications');
+    if (!res.success) return;
+    if (!res.notifications.length) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔔</div><h3>No notifications</h3></div>';
+      return;
+    }
+    container.innerHTML = res.notifications.map(n => `
+      <div class="ticket-card mb-2 ${n.is_read ? '' : 'unread'}" onclick="markReadNotif(${n.id}, ${n.related_request_id || 'null'})" style="${n.is_read ? '' : 'border-color:var(--color-primary);background:var(--color-primary-light)'}">
+        <div style="font-weight:600;margin-bottom:0.25rem">${n.title}</div>
+        <div class="text-sm text-muted">${n.message}</div>
+        <div class="text-xs text-muted mt-2">${Format.timeAgo(n.created_at)}</div>
+      </div>
+    `).join('');
+  }
+
+  async function markReadNotif(id, requestId) {
+    await API.put('/api/notifications/' + id + '/read');
+    if (requestId) viewTicket(requestId);
+    loadNotificationsPage();
+  }
+
+  async function markAllRead() {
+    await API.put('/api/notifications/read-all');
+    loadNotificationsPage();
+    Notifications.refresh();
+  }
+
+  init();
+</script>
+</body>
+</html>

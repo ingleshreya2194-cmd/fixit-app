@@ -1,0 +1,14 @@
+node_modules/
+.env
+fixit.db
+fixit.db-shm
+fixit.db-wal
+uploads/tickets/*
+uploads/documents/*
+uploads/avatars/*
+!uploads/tickets/.gitkeep
+!uploads/documents/.gitkeep
+!uploads/avatars/.gitkeep
+*.log
+.DS_Store
+Thumbs.db

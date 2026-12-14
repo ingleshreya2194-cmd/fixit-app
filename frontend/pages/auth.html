@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In – FIXIT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    body{display:flex;min-height:100vh;background:var(--color-bg)}
+    .auth-left{flex:1;background:linear-gradient(135deg,#0f172a,#0d9488);display:flex;flex-direction:column;justify-content:center;padding:3rem;color:#fff;min-height:100vh}
+    .auth-right{flex:1;display:flex;align-items:center;justify-content:center;padding:2rem;min-height:100vh}
+    .auth-box{width:100%;max-width:440px}
+    .auth-tabs{display:flex;gap:0;border-bottom:2px solid var(--color-border);margin-bottom:2rem}
+    .auth-tab{flex:1;padding:0.875rem;text-align:center;font-weight:600;font-size:0.9375rem;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;background:none;border-top:none;border-left:none;border-right:none;color:var(--color-text-muted);transition:all var(--transition-fast)}
+    .auth-tab.active{color:var(--color-primary);border-bottom-color:var(--color-primary)}
+    .otp-inputs{display:flex;gap:0.5rem;justify-content:center;margin:1rem 0}
+    .otp-input{width:48px;height:56px;text-align:center;font-size:1.5rem;font-weight:700;border:2px solid var(--color-border);border-radius:var(--radius-md);outline:none;transition:border-color var(--transition-fast)}
+    .otp-input:focus{border-color:var(--color-primary)}
+    @media(max-width:768px){.auth-left{display:none}.auth-right{padding:1.5rem}}
+  </style>
+</head>
+<body>
+<div class="auth-left">
+  <a href="/" class="navbar-brand" style="font-size:2rem;margin-bottom:2rem">FIX<span>IT</span></a>
+  <h2 style="color:#fff;font-size:1.75rem;margin-bottom:1rem">Your Home Repair Partner</h2>
+  <p style="color:rgba(255,255,255,0.75);font-size:1rem;line-height:1.7;margin-bottom:2rem">Connect with verified professionals for all your home repair needs. Fast, reliable, and transparent.</p>
+  <div style="display:flex;flex-direction:column;gap:1rem">
+    <div style="display:flex;align-items:center;gap:0.75rem;color:rgba(255,255,255,0.85)"><span style="font-size:1.25rem">✅</span> Background-verified professionals</div>
+    <div style="display:flex;align-items:center;gap:0.75rem;color:rgba(255,255,255,0.85)"><span style="font-size:1.25rem">📍</span> Location-based matching</div>
+    <div style="display:flex;align-items:center;gap:0.75rem;color:rgba(255,255,255,0.85)"><span style="font-size:1.25rem">💬</span> Real-time ticket chat</div>
+    <div style="display:flex;align-items:center;gap:0.75rem;color:rgba(255,255,255,0.85)"><span style="font-size:1.25rem">💰</span> Transparent pricing</div>
+  </div>
+</div>
+
+<div class="auth-right">
+  <div class="auth-box">
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="loginTab" onclick="showTab('login')">Sign In</button>
+      <button class="auth-tab" id="registerTab" onclick="showTab('register')">Register</button>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="loginPanel">
+      <h2 style="margin-bottom:0.5rem">Welcome back</h2>
+      <p class="text-muted text-sm mb-6">Sign in to your FIXIT account</p>
+      <div id="loginAlert"></div>
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" class="form-control" id="loginEmail" placeholder="you@example.com" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <div class="input-group">
+            <input type="password" class="form-control" id="loginPassword" placeholder="Your password" required>
+            <button type="button" class="input-group-icon" onclick="togglePassword('loginPassword')">👁</button>
+          </div>
+        </div>
+        <div style="text-align:right;margin-bottom:1rem">
+          <a href="#" onclick="showForgotPassword()" style="font-size:0.875rem">Forgot password?</a>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="loginBtn">Sign In</button>
+      </form>
+      <p class="text-center text-sm mt-4">Don't have an account? <a href="#" onclick="showTab('register')">Register</a></p>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="registerPanel" style="display:none">
+      <h2 style="margin-bottom:0.5rem">Create Account</h2>
+      <p class="text-muted text-sm mb-6">Join FIXIT as a customer or professional</p>
+      <div id="registerAlert"></div>
+      <form id="registerForm" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label class="form-label">Full Name <span class="required">*</span></label>
+          <input type="text" class="form-control" id="regName" placeholder="Your full name" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address <span class="required">*</span></label>
+          <input type="email" class="form-control" id="regEmail" placeholder="you@example.com" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Phone Number</label>
+          <input type="tel" class="form-control" id="regPhone" placeholder="10-digit mobile number">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password <span class="required">*</span></label>
+          <div class="input-group">
+            <input type="password" class="form-control" id="regPassword" placeholder="Min 8 characters" required>
+            <button type="button" class="input-group-icon" onclick="togglePassword('regPassword')">👁</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm Password <span class="required">*</span></label>
+          <input type="password" class="form-control" id="regConfirm" placeholder="Repeat password" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">I want to join as</label>
+          <select class="form-control" id="regRole">
+            <option value="customer">Customer – I need repairs</option>
+            <option value="provider">Professional – I provide services</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="registerBtn2">Create Account</button>
+      </form>
+      <p class="text-center text-sm mt-4">Already have an account? <a href="#" onclick="showTab('login')">Sign In</a></p>
+    </div>
+
+    <!-- OTP VERIFICATION -->
+    <div id="otpPanel" style="display:none">
+      <div style="text-align:center;margin-bottom:1.5rem">
+        <div style="font-size:3rem;margin-bottom:0.75rem">📧</div>
+        <h2>Verify Your Email</h2>
+        <p class="text-muted text-sm mt-2">We sent a 6-digit OTP to <strong id="otpEmail"></strong></p>
+      </div>
+      <div id="otpAlert"></div>
+      <div class="otp-inputs" id="otpInputs">
+        <input class="otp-input" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+        <input class="otp-input" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+        <input class="otp-input" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+        <input class="otp-input" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+        <input class="otp-input" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+        <input class="otp-input" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+      </div>
+      <button class="btn btn-primary btn-full btn-lg mt-4" onclick="handleVerifyOTP()">Verify OTP</button>
+      <div class="text-center mt-4">
+        <span class="text-muted text-sm">Didn't receive it? </span>
+        <button id="resendBtn" onclick="handleResendOTP()" style="background:none;border:none;cursor:pointer;color:var(--color-primary);font-size:0.875rem;font-weight:500">Resend OTP</button>
+        <span id="resendTimer" class="text-muted text-sm" style="display:none"></span>
+      </div>
+    </div>
+
+    <!-- FORGOT PASSWORD -->
+    <div id="forgotPanel" style="display:none">
+      <div style="text-align:center;margin-bottom:1.5rem">
+        <div style="font-size:3rem;margin-bottom:0.75rem">🔑</div>
+        <h2>Reset Password</h2>
+        <p class="text-muted text-sm mt-2">Enter your email to receive a reset OTP</p>
+      </div>
+      <div id="forgotAlert"></div>
+      <div id="forgotStep1">
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input type="email" class="form-control" id="forgotEmail" placeholder="you@example.com">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="handleForgotPassword()">Send Reset OTP</button>
+        <p class="text-center text-sm mt-4"><a href="#" onclick="showTab('login')">← Back to Sign In</a></p>
+      </div>
+      <div id="forgotStep2" style="display:none">
+        <div class="otp-inputs" id="resetOtpInputs">
+          <input class="otp-input" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+          <input class="otp-input" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+          <input class="otp-input" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+          <input class="otp-input" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+          <input class="otp-input" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+          <input class="otp-input" maxlength="1" type="text" inputmode="numeric" pattern="[0-9]">
+        </div>
+        <div class="form-group mt-4">
+          <label class="form-label">New Password</label>
+          <input type="password" class="form-control" id="newPassword" placeholder="Min 8 characters">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm New Password</label>
+          <input type="password" class="form-control" id="confirmNewPassword" placeholder="Repeat password">
+        </div>
+        <button class="btn btn-primary btn-full" onclick="handleResetPassword()">Reset Password</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script>
+  let pendingEmail = '';
+  let otpPurpose = 'verify';
+
+  // Check if already logged in
+  Auth.load().then(user => {
+    if (user) {
+      const params = new URLSearchParams(window.location.search);
+      window.location = params.get('redirect') || (user.role === 'admin' ? '/admin' : '/dashboard');
+    }
+  });
+
+  // Check URL for tab
+  const urlPath = window.location.pathname;
+  if (urlPath === '/register') showTab('register');
+
+  function showTab(tab) {
+    document.getElementById('loginPanel').style.display = tab === 'login' ? 'block' : 'none';
+    document.getElementById('registerPanel').style.display = tab === 'register' ? 'block' : 'none';
+    document.getElementById('otpPanel').style.display = 'none';
+    document.getElementById('forgotPanel').style.display = 'none';
+    document.getElementById('loginTab').classList.toggle('active', tab === 'login');
+    document.getElementById('registerTab').classList.toggle('active', tab === 'register');
+  }
+
+  function showAlert(id, msg, type = 'error') {
+    document.getElementById(id).innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+  }
+
+  function clearAlert(id) { document.getElementById(id).innerHTML = ''; }
+
+  function togglePassword(id) {
+    const el = document.getElementById(id);
+    el.type = el.type === 'password' ? 'text' : 'password';
+  }
+
+  async function handleLogin(e) {
+    e.preventDefault();
+    clearAlert('loginAlert');
+    const btn = document.getElementById('loginBtn');
+    btn.disabled = true; btn.innerHTML = '<div class="spinner"></div>';
+
+    const res = await API.post('/api/auth/login', {
+      email: document.getElementById('loginEmail').value,
+      password: document.getElementById('loginPassword').value
+    });
+
+    btn.disabled = false; btn.textContent = 'Sign In';
+
+    if (res.success) {
+      Toast.success('Signed in successfully!');
+      const params = new URLSearchParams(window.location.search);
+      const redirect = params.get('redirect') || (res.user.role === 'admin' ? '/admin' : '/dashboard');
+      setTimeout(() => window.location = redirect, 500);
+    } else {
+      showAlert('loginAlert', res.message);
+    }
+  }
+
+  async function handleRegister(e) {
+    e.preventDefault();
+    clearAlert('registerAlert');
+    const btn = document.getElementById('registerBtn2');
+    btn.disabled = true; btn.innerHTML = '<div class="spinner"></div>';
+
+    const res = await API.post('/api/auth/register', {
+      full_name: document.getElementById('regName').value,
+      email: document.getElementById('regEmail').value,
+      phone: document.getElementById('regPhone').value,
+      password: document.getElementById('regPassword').value,
+      confirm_password: document.getElementById('regConfirm').value,
+      role: document.getElementById('regRole').value
+    });
+
+    btn.disabled = false; btn.textContent = 'Create Account';
+
+    if (res.success) {
+      if (res.requires_otp === false) {
+        // Auto-verified (SMTP not configured) - go straight to login
+        Toast.success('Account created! You can now sign in.');
+        showTab('login');
+        document.getElementById('loginEmail').value = res.email;
+      } else {
+        pendingEmail = res.email;
+        otpPurpose = 'verify';
+        document.getElementById('otpEmail').textContent = pendingEmail;
+        document.getElementById('registerPanel').style.display = 'none';
+        document.getElementById('otpPanel').style.display = 'block';
+        initOTPInputs('otpInputs');
+        startResendTimer();
+      }
+    } else {
+      showAlert('registerAlert', res.message);
+    }
+  }
+
+  async function handleVerifyOTP() {
+    clearAlert('otpAlert');
+    const otp = getOTPValue('otpInputs');
+    if (otp.length !== 6) { showAlert('otpAlert', 'Please enter the complete 6-digit OTP'); return; }
+
+    const res = await API.post('/api/auth/verify-otp', { email: pendingEmail, otp, purpose: otpPurpose });
+
+    if (res.success) {
+      Toast.success('Email verified! Please sign in.');
+      showTab('login');
+      document.getElementById('loginEmail').value = pendingEmail;
+    } else {
+      showAlert('otpAlert', res.message);
+    }
+  }
+
+  async function handleResendOTP() {
+    const res = await API.post('/api/auth/resend-otp', { email: pendingEmail, purpose: otpPurpose });
+    if (res.success) { Toast.success('OTP resent!'); startResendTimer(); }
+    else Toast.error(res.message);
+  }
+
+  function showForgotPassword() {
+    document.getElementById('loginPanel').style.display = 'none';
+    document.getElementById('forgotPanel').style.display = 'block';
+  }
+
+  async function handleForgotPassword() {
+    const email = document.getElementById('forgotEmail').value;
+    if (!email) { showAlert('forgotAlert', 'Please enter your email'); return; }
+    const res = await API.post('/api/auth/forgot-password', { email });
+    if (res.success) {
+      pendingEmail = email;
+      otpPurpose = 'reset';
+      document.getElementById('forgotStep1').style.display = 'none';
+      document.getElementById('forgotStep2').style.display = 'block';
+      initOTPInputs('resetOtpInputs');
+      showAlert('forgotAlert', res.message, 'info');
+    } else {
+      showAlert('forgotAlert', res.message);
+    }
+  }
+
+  async function handleResetPassword() {
+    const otp = getOTPValue('resetOtpInputs');
+    const newPass = document.getElementById('newPassword').value;
+    const confirmPass = document.getElementById('confirmNewPassword').value;
+    if (otp.length !== 6) { showAlert('forgotAlert', 'Enter the 6-digit OTP'); return; }
+    if (newPass !== confirmPass) { showAlert('forgotAlert', 'Passwords do not match'); return; }
+
+    const res = await API.post('/api/auth/reset-password', {
+      email: pendingEmail, otp, new_password: newPass, confirm_password: confirmPass
+    });
+
+    if (res.success) {
+      Toast.success(res.message);
+      showTab('login');
+    } else {
+      showAlert('forgotAlert', res.message);
+    }
+  }
+
+  // OTP input helpers
+  function initOTPInputs(containerId) {
+    const inputs = document.querySelectorAll(`#${containerId} .otp-input`);
+    inputs.forEach((inp, i) => {
+      inp.value = '';
+      inp.addEventListener('input', () => {
+        if (inp.value && i < inputs.length - 1) inputs[i + 1].focus();
+      });
+      inp.addEventListener('keydown', e => {
+        if (e.key === 'Backspace' && !inp.value && i > 0) inputs[i - 1].focus();
+      });
+      inp.addEventListener('paste', e => {
+        e.preventDefault();
+        const text = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+        text.split('').forEach((ch, j) => { if (inputs[j]) inputs[j].value = ch; });
+        if (inputs[text.length - 1]) inputs[text.length - 1].focus();
+      });
+    });
+    inputs[0].focus();
+  }
+
+  function getOTPValue(containerId) {
+    return Array.from(document.querySelectorAll(`#${containerId} .otp-input`)).map(i => i.value).join('');
+  }
+
+  function startResendTimer() {
+    const btn = document.getElementById('resendBtn');
+    const timer = document.getElementById('resendTimer');
+    if (!btn || !timer) return;
+    btn.style.display = 'none'; timer.style.display = 'inline';
+    let secs = 60;
+    timer.textContent = `Resend in ${secs}s`;
+    const iv = setInterval(() => {
+      secs--;
+      timer.textContent = `Resend in ${secs}s`;
+      if (secs <= 0) {
+        clearInterval(iv);
+        btn.style.display = 'inline'; timer.style.display = 'none';
+      }
+    }, 1000);
+  }
+</script>
+</body>
+</html>

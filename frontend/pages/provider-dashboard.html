@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Provider Dashboard – FIXIT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<!-- Job Detail Modal -->
+<div class="modal-overlay" id="jobModal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <h3 class="modal-title" id="jobModalTitle">Job Details</h3>
+      <button class="modal-close" onclick="Modal.close('jobModal')">×</button>
+    </div>
+    <div id="jobModalContent"></div>
+  </div>
+</div>
+
+<!-- Price Proposal Modal -->
+<div class="modal-overlay" id="proposalModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 class="modal-title">💰 Send Price Proposal</h3>
+      <button class="modal-close" onclick="Modal.close('proposalModal')">×</button>
+    </div>
+    <div id="proposalAlert"></div>
+    <div class="form-group">
+      <label class="form-label">Proposed Amount (₹)</label>
+      <input type="number" class="form-control" id="proposalAmount" placeholder="e.g. 500">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Note</label>
+      <textarea class="form-control" id="proposalNote" placeholder="Explain your pricing..." rows="3"></textarea>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="sendProposal()">Send Proposal</button>
+  </div>
+</div>
+
+<div class="dashboard-layout">
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <a href="/" class="navbar-brand" style="font-size:1.25rem">FIX<span>IT</span></a>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#overview" onclick="showSection('overview')" class="active" id="nav-overview"><span class="nav-icon">🏠</span> Overview</a>
+      <a href="#jobs" onclick="showSection('jobs')" id="nav-jobs"><span class="nav-icon">🔍</span> Available Jobs</a>
+      <a href="#my-jobs" onclick="showSection('my-jobs')" id="nav-my-jobs"><span class="nav-icon">🎫</span> My Jobs</a>
+      <a href="#profile" onclick="showSection('profile')" id="nav-profile"><span class="nav-icon">👷</span> Provider Profile</a>
+      <a href="/dashboard"><span class="nav-icon">👤</span> Customer View</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div id="sidebarUser" style="margin-bottom:0.75rem;font-size:0.875rem;font-weight:600"></div>
+      <button class="btn btn-ghost btn-sm btn-full" onclick="Auth.logout()" style="justify-content:flex-start;gap:0.5rem">
+        <span>🚪</span> Sign Out
+      </button>
+    </div>
+  </div>
+
+  <main class="dashboard-main">
+    <!-- Overview -->
+    <div id="section-overview" class="section-panel">
+      <div class="dashboard-header">
+        <h1 id="welcomeMsg">Provider Dashboard 👷</h1>
+        <p>Manage your jobs and earnings</p>
+      </div>
+      <div id="verificationBanner"></div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-value" id="st-jobs">-</div><div class="stat-label">Total Jobs</div></div>
+        <div class="stat-card"><div class="stat-value" id="st-active">-</div><div class="stat-label">Active</div></div>
+        <div class="stat-card"><div class="stat-value" id="st-done">-</div><div class="stat-label">Completed</div></div>
+        <div class="stat-card"><div class="stat-value" id="st-rating">-</div><div class="stat-label">Rating</div></div>
+      </div>
+      <h2 style="font-size:1.125rem;margin-bottom:1rem">Recent Jobs</h2>
+      <div id="recentJobs"></div>
+    </div>
+
+    <!-- Available Jobs -->
+    <div id="section-jobs" class="section-panel" style="display:none">
+      <div class="dashboard-header">
+        <h1>Available Jobs</h1>
+        <p>Open repair requests in your area</p>
+      </div>
+      <div id="availableJobs"></div>
+    </div>
+
+    <!-- My Jobs -->
+    <div id="section-my-jobs" class="section-panel" style="display:none">
+      <div class="dashboard-header">
+        <h1>My Jobs</h1>
+        <p>Jobs assigned to you</p>
+      </div>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.5rem">
+        <select class="form-control" id="jobFilter" onchange="loadMyJobs()" style="max-width:180px">
+          <option value="">All Status</option>
+          <option value="accepted">Accepted</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+        </select>
+      </div>
+      <div id="myJobsContainer"></div>
+    </div>
+
+    <!-- Profile -->
+    <div id="section-profile" class="section-panel" style="display:none">
+      <div class="dashboard-header">
+        <h1>Provider Profile</h1>
+        <p>Manage your professional profile</p>
+      </div>
+      <div id="providerProfileContent"></div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/notifications.js"></script>
+<script>
+  let currentUser = null;
+  let providerData = null;
+  let currentProposalJobId = null;
+
+  function openSidebar() {
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('sidebarOverlay').classList.add('open');
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('open');
+  }
+
+  function showSection(name) {
+    document.querySelectorAll('.section-panel').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.sidebar-nav a').forEach(el => el.classList.remove('active'));
+    document.getElementById('section-' + name).style.display = 'block';
+    const navEl = document.getElementById('nav-' + name);
+    if (navEl) navEl.classList.add('active');
+    closeSidebar();
+    if (name === 'jobs') loadAvailableJobs();
+    if (name === 'my-jobs') loadMyJobs();
+    if (name === 'profile') loadProviderProfile();
+  }
+
+  async function init() {
+    const user = await Auth.load();
+    if (!user) { window.location = '/login?redirect=/provider-dashboard'; return; }
+    if (user.role === 'admin') { window.location = '/admin'; return; }
+    currentUser = user;
+    document.getElementById('welcomeMsg').textContent = 'Welcome, ' + user.full_name.split(' ')[0] + '! 👷';
+    document.getElementById('sidebarUser').textContent = user.full_name;
+
+    if (!user.has_provider_profile) {
+      document.getElementById('verificationBanner').innerHTML = `
+        <div class="alert alert-warning mb-4">
+          <div>You don't have a provider profile yet. <a href="#profile" onclick="showSection('profile')">Create one to start accepting jobs →</a></div>
+        </div>`;
+    } else if (user.provider_status === 'pending') {
+      document.getElementById('verificationBanner').innerHTML = `
+        <div class="alert alert-info mb-4">
+          <div>⏳ Your provider profile is under review. You'll be notified once approved.</div>
+        </div>`;
+    } else if (user.provider_status === 'rejected') {
+      document.getElementById('verificationBanner').innerHTML = `
+        <div class="alert alert-error mb-4">
+          <div>❌ Your provider profile was not approved. Please contact support.</div>
+        </div>`;
+    }
+
+    loadOverview();
+  }
+
+  async function loadOverview() {
+    const res = await API.get('/api/requests/my?mode=provider');
+    if (!res.success) return;
+    const all = res.requests || [];
+    document.getElementById('st-jobs').textContent = all.length;
+    document.getElementById('st-active').textContent = all.filter(r => ['accepted','in_progress'].includes(r.status)).length;
+    document.getElementById('st-done').textContent = all.filter(r => r.status === 'completed').length;
+
+    const meRes = await API.get('/api/auth/me');
+    if (meRes.success && meRes.user.has_provider_profile) {
+      const provRes = await API.get('/api/providers/' + meRes.user.provider_id);
+      if (provRes.success) {
+        const rating = provRes.provider?.average_rating || 0;
+        document.getElementById('st-rating').textContent = rating ? rating.toFixed(1) + '★' : 'N/A';
+        providerData = provRes.provider;
+      }
+    }
+
+    const recent = all.slice(0, 5);
+    if (!recent.length) {
+      document.getElementById('recentJobs').innerHTML = `<div class="empty-state"><div class="empty-state-icon">🔍</div><h3>No jobs yet</h3><p>Browse available jobs to get started!</p><button class="btn btn-primary mt-4" onclick="showSection('jobs')">Browse Jobs</button></div>`;
+      return;
+    }
+    document.getElementById('recentJobs').innerHTML = recent.map(renderJobCard).join('');
+  }
+
+  function renderJobCard(r, isOpen = false) {
+    return `<div class="ticket-card mb-4" onclick="viewJob(${r.id})">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem">
+        <div>
+          <div class="ticket-ref">${r.ticket_reference || 'Open Job'}</div>
+          <div class="ticket-title">${r.title}</div>
+        </div>
+        ${Format.statusBadge(r.status)}
+      </div>
+      <div class="ticket-meta mt-2">
+        <span>📂 ${r.category_name}</span>
+        <span>📅 ${Format.date(r.created_at)}</span>
+        <span>👤 ${r.customer_name || 'Customer'}</span>
+        ${r.distance != null ? '<span>📍 ' + r.distance + ' km away</span>' : ''}
+        ${r.proposed_amount ? '<span>💰 ₹' + r.proposed_amount + '</span>' : ''}
+      </div>
+      ${isOpen ? '<div class="flex gap-2 mt-3"><button class="btn btn-primary btn-sm" onclick="event.stopPropagation();acceptJob(' + r.id + ')">Accept Job</button><button class="btn btn-outline btn-sm" onclick="event.stopPropagation();viewJob(' + r.id + ')">View Details</button></div>' : ''}
+    </div>`;
+  }
+
+  async function loadAvailableJobs() {
+    const container = document.getElementById('availableJobs');
+    container.innerHTML = '<div class="flex-center" style="padding:3rem"><div class="spinner" style="width:36px;height:36px;border-width:4px"></div></div>';
+    const res = await API.get('/api/providers/jobs');
+    if (!res.success) {
+      container.innerHTML = '<div class="alert alert-error">' + res.message + '</div>';
+      return;
+    }
+    if (!res.jobs.length) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🔍</div><h3>No available jobs</h3><p>No open jobs match your profile right now. Check back later!</p></div>';
+      return;
+    }
+    container.innerHTML = res.jobs.map(j => renderJobCard(j, true)).join('');
+  }
+
+  async function loadMyJobs() {
+    const container = document.getElementById('myJobsContainer');
+    container.innerHTML = '<div class="flex-center" style="padding:3rem"><div class="spinner" style="width:36px;height:36px;border-width:4px"></div></div>';
+    const status = document.getElementById('jobFilter').value;
+    const res = await API.get('/api/requests/my?mode=provider' + (status ? '&status=' + status : ''));
+    if (!res.success) return;
+    if (!res.requests.length) {
+      container.innerHTML = '<div class="empty-state"><div class="empty-state-icon">🎫</div><h3>No jobs found</h3></div>';
+      return;
+    }
+    container.innerHTML = res.requests.map(r => renderJobCard(r)).join('');
+  }
+
+  async function viewJob(id) {
+    Modal.open('jobModal');
+    document.getElementById('jobModalContent').innerHTML = '<div class="flex-center" style="padding:3rem"><div class="spinner" style="width:36px;height:36px;border-width:4px"></div></div>';
+    const res = await API.get('/api/requests/' + id);
+    if (!res.success) { document.getElementById('jobModalContent').innerHTML = '<p class="text-muted">Failed to load job</p>'; return; }
+    const r = res.request;
+    document.getElementById('jobModalTitle').textContent = r.ticket_reference;
+
+    let statusActions = '';
+    if (r.status === 'accepted') {
+      statusActions = `
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:1rem">
+          <button class="btn btn-primary btn-sm" onclick="updateJobStatus(${r.id}, 'in_progress')">Start Work</button>
+          <button class="btn btn-outline btn-sm" onclick="openProposalModal(${r.id})">Send Price</button>
+          <button class="btn btn-ghost btn-sm" onclick="rejectJob(${r.id})">Release Job</button>
+        </div>`;
+    } else if (r.status === 'in_progress') {
+      statusActions = `
+        <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-top:1rem">
+          <button class="btn btn-primary btn-sm" onclick="openCompleteModal(${r.id})">Mark Complete</button>
+          <button class="btn btn-outline btn-sm" onclick="openProposalModal(${r.id})">Update Price</button>
+        </div>`;
+    } else if (r.status === 'pending' && !r.provider_id) {
+      statusActions = `<div class="mt-4"><button class="btn btn-primary btn-sm" onclick="acceptJob(${r.id})">Accept This Job</button></div>`;
+    }
+
+    let photos = [];
+    try { photos = JSON.parse(r.photographs || '[]'); } catch {}
+
+    document.getElementById('jobModalContent').innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem">
+        <h3>${r.title}</h3>
+        ${Format.statusBadge(r.status)}
+      </div>
+      <div class="alert alert-info mb-4">
+        <div><strong>Category:</strong> ${r.category_name} | <strong>Urgency:</strong> ${r.urgency} | <strong>Customer:</strong> ${r.customer_name}</div>
+      </div>
+      <p style="color:var(--color-text-main);margin-bottom:1rem">${r.description}</p>
+      ${r.address ? '<p class="text-sm text-muted mb-4">📍 ' + r.address + (r.district ? ', ' + r.district : '') + '</p>' : ''}
+      ${photos.length ? '<div class="ticket-photos mb-4">' + photos.map(p => '<img src="' + p + '" class="ticket-photo" onclick="window.open(\'' + p + '\')">').join('') + '</div>' : ''}
+      ${statusActions}
+      <div style="margin-top:1.5rem">
+        <h4 style="margin-bottom:0.75rem">Messages</h4>
+        <div class="chat-container" id="provChatBox">
+          <div class="chat-messages" id="provChatMessages"><div class="flex-center" style="height:100%"><div class="spinner"></div></div></div>
+          <div class="chat-input-area">
+            <input class="chat-input" id="provChatInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendProvMsg(${r.id})">
+            <button class="btn btn-primary btn-sm" onclick="sendProvMsg(${r.id})">Send</button>
+          </div>
+        </div>
+      </div>
+    `;
+    loadProvMessages(r.id);
+  }
+
+  async function loadProvMessages(requestId) {
+    const res = await API.get('/api/requests/' + requestId + '/messages');
+    const box = document.getElementById('provChatMessages');
+    if (!res.success || !res.messages.length) {
+      box.innerHTML = '<div class="empty-state" style="padding:1rem"><p>No messages yet.</p></div>';
+      return;
+    }
+    box.innerHTML = res.messages.map(m => {
+      const isMine = m.sender_id === currentUser.id;
+      return `<div class="chat-bubble ${isMine ? 'sent' : 'received'}">
+        <div>${m.message}</div>
+        <div class="bubble-meta">${isMine ? 'You' : m.sender_name} · ${Format.timeAgo(m.created_at)}</div>
+      </div>`;
+    }).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function sendProvMsg(requestId) {
+    const inp = document.getElementById('provChatInput');
+    const msg = inp.value.trim();
+    if (!msg) return;
+    inp.value = '';
+    await API.post('/api/requests/' + requestId + '/messages', { message: msg });
+    loadProvMessages(requestId);
+  }
+
+  async function acceptJob(id) {
+    const res = await API.post('/api/requests/' + id + '/accept');
+    if (res.success) {
+      Toast.success('Job accepted! Check your jobs section.');
+      Modal.close('jobModal');
+      loadOverview();
+      if (document.getElementById('section-jobs').style.display !== 'none') loadAvailableJobs();
+    } else {
+      Toast.error(res.message);
+    }
+  }
+
+  async function rejectJob(id) {
+    if (!confirm('Release this job back to open pool?')) return;
+    const res = await API.post('/api/requests/' + id + '/reject');
+    if (res.success) { Toast.success('Job released'); Modal.close('jobModal'); loadOverview(); }
+    else Toast.error(res.message);
+  }
+
+  async function updateJobStatus(id, status) {
+    const res = await API.put('/api/requests/' + id + '/status', { status });
+    if (res.success) { Toast.success('Status updated!'); Modal.close('jobModal'); loadOverview(); }
+    else Toast.error(res.message);
+  }
+
+  async function openCompleteModal(id) {
+    const amount = prompt('Enter final amount (₹):');
+    if (amount === null) return;
+    const res = await API.put('/api/requests/' + id + '/status', { status: 'completed', final_amount: parseFloat(amount) || 0 });
+    if (res.success) { Toast.success('Job marked as completed!'); Modal.close('jobModal'); loadOverview(); }
+    else Toast.error(res.message);
+  }
+
+  function openProposalModal(id) {
+    currentProposalJobId = id;
+    document.getElementById('proposalAmount').value = '';
+    document.getElementById('proposalNote').value = '';
+    document.getElementById('proposalAlert').innerHTML = '';
+    Modal.open('proposalModal');
+  }
+
+  async function sendProposal() {
+    const amount = document.getElementById('proposalAmount').value;
+    if (!amount) { document.getElementById('proposalAlert').innerHTML = '<div class="alert alert-error">Enter an amount</div>'; return; }
+    const res = await API.post('/api/requests/' + currentProposalJobId + '/proposals', {
+      amount: parseFloat(amount),
+      note: document.getElementById('proposalNote').value
+    });
+    if (res.success) { Toast.success('Proposal sent!'); Modal.close('proposalModal'); }
+    else document.getElementById('proposalAlert').innerHTML = '<div class="alert alert-error">' + res.message + '</div>';
+  }
+
+  async function loadProviderProfile() {
+    const container = document.getElementById('providerProfileContent');
+    const res = await API.get('/api/auth/me');
+    if (!res.success) return;
+    const user = res.user;
+
+    if (!user.has_provider_profile) {
+      container.innerHTML = `
+        <div class="card">
+          <h3>Create Provider Profile</h3>
+          <p class="text-muted mt-2 mb-4">Set up your profile to start accepting jobs.</p>
+          <div id="createProfileAlert"></div>
+          <div class="form-group"><label class="form-label">Main Trade *</label><input type="text" class="form-control" id="ppTrade" placeholder="e.g. Plumber, Electrician"></div>
+          <div class="form-group"><label class="form-label">Category</label>
+            <select class="form-control" id="ppCategory"><option value="">Select...</option></select>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label class="form-label">Experience (years)</label><input type="number" class="form-control" id="ppExp" placeholder="0" min="0"></div>
+            <div class="form-group"><label class="form-label">Hourly Rate (₹)</label><input type="number" class="form-control" id="ppRate" placeholder="0" min="0"></div>
+          </div>
+          <div class="form-group"><label class="form-label">Skills</label><input type="text" class="form-control" id="ppSkills" placeholder="Pipe repair, Drain cleaning, ..."></div>
+          <div class="form-group"><label class="form-label">Description</label><textarea class="form-control" id="ppDesc" rows="3" placeholder="Tell customers about your work..."></textarea></div>
+          <div class="form-group"><label class="form-label">Work Area Address</label><input type="text" class="form-control" id="ppAddress" placeholder="Area/district you serve"></div>
+          <button class="btn btn-primary btn-full" onclick="createProviderProfile()">Submit for Verification</button>
+        </div>`;
+      const catRes = await API.get('/api/categories?active=true');
+      if (catRes.success) {
+        const sel = document.getElementById('ppCategory');
+        catRes.categories.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c.id; opt.textContent = c.name;
+          sel.appendChild(opt);
+        });
+      }
+    } else {
+      container.innerHTML = `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:0.5rem;margin-bottom:1rem">
+            <h3>Your Provider Profile</h3>
+            ${Format.statusBadge(user.provider_status || 'pending')}
+          </div>
+          <div class="alert ${user.provider_status === 'approved' ? 'alert-success' : user.provider_status === 'rejected' ? 'alert-error' : 'alert-warning'}">
+            ${user.provider_status === 'approved' ? '✅ Your profile is approved! You can receive jobs.' : user.provider_status === 'rejected' ? '❌ Profile not approved. Contact support.' : '⏳ Profile under review. Usually 24-48 hours.'}
+          </div>
+          <div class="form-group mt-4">
+            <label class="form-label">Availability</label>
+            <select class="form-control" id="availToggle" onchange="updateAvailability(this.value)">
+              <option value="1">Available</option>
+              <option value="0">Not Available</option>
+            </select>
+          </div>
+        </div>`;
+    }
+  }
+
+  async function createProviderProfile() {
+    const res = await API.post('/api/providers/profile', {
+      main_trade: document.getElementById('ppTrade').value,
+      category_id: parseInt(document.getElementById('ppCategory').value) || null,
+      experience: parseInt(document.getElementById('ppExp').value) || 0,
+      hourly_rate: parseFloat(document.getElementById('ppRate').value) || 0,
+      skills: document.getElementById('ppSkills').value,
+      description: document.getElementById('ppDesc').value,
+      work_address: document.getElementById('ppAddress').value
+    });
+    if (res.success) {
+      Toast.success(res.message);
+      loadProviderProfile();
+      currentUser.has_provider_profile = true;
+    } else {
+      document.getElementById('createProfileAlert').innerHTML = '<div class="alert alert-error">' + res.message + '</div>';
+    }
+  }
+
+  async function updateAvailability(val) {
+    const res = await API.put('/api/providers/availability', { availability: val === '1' });
+    if (res.success) Toast.success('Availability updated!');
+    else Toast.error(res.message);
+  }
+
+  init();
+</script>
+</body>
+</html>

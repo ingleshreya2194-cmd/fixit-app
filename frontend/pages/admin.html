@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel – FIXIT</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="dashboard-layout">
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeSidebar()"></div>
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <a href="/" class="navbar-brand" style="font-size:1.25rem">FIX<span>IT</span></a>
+    </div>
+    <nav class="sidebar-nav">
+      <a href="#overview" onclick="showSection('overview')" class="active" id="nav-overview"><span class="nav-icon">📊</span> Dashboard</a>
+      <a href="#providers" onclick="showSection('providers')" id="nav-providers"><span class="nav-icon">👷</span> Providers</a>
+      <a href="#users" onclick="showSection('users')" id="nav-users"><span class="nav-icon">👥</span> Users</a>
+      <a href="#tickets" onclick="showSection('tickets')" id="nav-tickets"><span class="nav-icon">🎫</span> Tickets</a>
+      <a href="#categories" onclick="showSection('categories')" id="nav-categories"><span class="nav-icon">📂</span> Categories</a>
+      <a href="#reviews" onclick="showSection('reviews')" id="nav-reviews"><span class="nav-icon">⭐</span> Reviews</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost btn-sm btn-full" onclick="Auth.logout()" style="justify-content:flex-start;gap:0.5rem">
+        <span>🚪</span> Sign Out
+      </button>
+    </div>
+  </div>
+
+  <main class="dashboard-main">
+    <!-- Dashboard Overview -->
+    <div id="section-overview" class="section-panel">
+      <div class="dashboard-header">
+        <h1>Admin Dashboard</h1>
+        <p>Platform overview and management</p>
+      </div>
+      <div class="stats-grid" id="adminStats">
+        <div class="flex-center" style="grid-column:1/-1;padding:2rem"><div class="spinner" style="width:36px;height:36px;border-width:4px"></div></div>
+      </div>
+      <div class="grid-2 mt-6" style="gap:1.5rem">
+        <div>
+          <h3 style="margin-bottom:1rem">Recent Tickets</h3>
+          <div id="recentTicketsAdmin"></div>
+        </div>
+        <div>
+          <h3 style="margin-bottom:1rem">Pending Verifications</h3>
+          <div id="pendingVerificationsAdmin"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Providers -->
+    <div id="section-providers" class="section-panel" style="display:none">
+      <div class="dashboard-header">
+        <h1>Providers Management</h1>
+        <p>Verify and manage service providers</p>
+      </div>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.5rem">
+        <select class="form-control" id="provStatusFilter" onchange="loadAdminProviders()" style="max-width:180px">
+          <option value="">All Status</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
+        <input type="text" class="form-control" id="provSearch" placeholder="Search..." style="max-width:220px" oninput="debounce(loadAdminProviders, 400)()">
+      </div>
+      <div id="adminProvidersTable"></div>
+    </div>
+
+    <!-- Users -->
+    <div id="section-users" class="section-panel" style="display:none">
+      <div class="dashboard-header">
+        <h1>Users Management</h1>
+        <p>Manage registered users</p>
+      </div>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.5rem">
+        <input type="text" class="form-control" id="userSearch" placeholder="Search name or email..." style="max-width:280px" oninput="debounce(loadAdminUsers, 400)()">
+        <select class="form-control" id="userRoleFilter" onchange="loadAdminUsers()" style="max-width:160px">
+          <option value="">All Roles</option>
+          <option value="customer">Customer</option>
+          <option value="provider">Provider</option>
+          <option value="both">Both</option>
+        </select>
+      </div>
+      <div id="adminUsersTable"></div>
+    </div>
+
+    <!-- Tickets -->
+    <div id="section-tickets" class="section-panel" style="display:none">
+      <div class="dashboard-header">
+        <h1>Tickets Management</h1>
+        <p>All repair requests</p>
+      </div>
+      <div style="display:flex;gap:0.75rem;flex-wrap:wrap;margin-bottom:1.5rem">
+        <select class="form-control" id="ticketStatusFilter" onchange="loadAdminTickets()" style="max-width:180px">
+          <option value="">All Status</option>
+          <option value="pending">Pending</option>
+          <option value="accepted">Accepted</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+          <option value="cancelled">Cancelled</option>
+        </select>
+        <input type="text" class="form-control" id="ticketSearch" placeholder="Search ticket, title..." style="max-width:280px" oninput="debounce(loadAdminTickets, 400)()">
+      </div>
+      <div id="adminTicketsTable"></div>
+    </div>
+
+    <!-- Categories -->
+    <div id="section-categories" class="section-panel" style="display:none">
+      <div class="dashboard-header">
+        <h1>Categories</h1>
+        <p>Manage service categories</p>
+      </div>
+      <div id="adminCategoriesContent"></div>
+    </div>
+
+    <!-- Reviews -->
+    <div id="section-reviews" class="section-panel" style="display:none">
+      <div class="dashboard-header">
+        <h1>Reviews</h1>
+        <p>Monitor and moderate customer reviews</p>
+      </div>
+      <div id="adminReviewsTable"></div>
+    </div>
+  </main>
+</div>
+
+<script src="/js/api.js"></script>
+<script src="/js/auth.js"></script>
+<script src="/js/notifications.js"></script>
+<script>
+  function openSidebar() {
+    document.getElementById('sidebar').classList.add('open');
+    document.getElementById('sidebarOverlay').classList.add('open');
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('open');
+    document.getElementById('sidebarOverlay').classList.remove('open');
+  }
+
+  function debounce(fn, ms) {
+    let t;
+    return function() { clearTimeout(t); t = setTimeout(() => fn(), ms); };
+  }
+
+  function showSection(name) {
+    document.querySelectorAll('.section-panel').forEach(el => el.style.display = 'none');
+    document.querySelectorAll('.sidebar-nav a').forEach(el => el.classList.remove('active'));
+    document.getElementById('section-' + name).style.display = 'block';
+    const navEl = document.getElementById('nav-' + name);
+    if (navEl) navEl.classList.add('active');
+    closeSidebar();
+    if (name === 'providers') loadAdminProviders();
+    if (name === 'users') loadAdminUsers();
+    if (name === 'tickets') loadAdminTickets();
+    if (name === 'categories') loadAdminCategories();
+    if (name === 'reviews') loadAdminReviews();
+  }
+
+  async function init() {
+    const user = await Auth.load();
+    if (!user || user.role !== 'admin') {
+      window.location = '/login?redirect=/admin';
+      return;
+    }
+    loadDashboard();
+  }
+
+  async function loadDashboard() {
+    const res = await API.get('/api/admin/dashboard');
+    if (!res.success) return;
+    const s = res.stats;
+    document.getElementById('adminStats').innerHTML = `
+      <div class="stat-card"><div class="stat-value">${s.total_users}</div><div class="stat-label">Total Users</div></div>
+      <div class="stat-card"><div class="stat-value">${s.total_providers}</div><div class="stat-label">Providers</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--color-warning)">${s.pending_verifications}</div><div class="stat-label">Pending Verification</div></div>
+      <div class="stat-card"><div class="stat-value">${s.total_tickets}</div><div class="stat-label">Total Tickets</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--color-warning)">${s.pending_tickets}</div><div class="stat-label">Pending Tickets</div></div>
+      <div class="stat-card"><div class="stat-value" style="color:var(--color-success)">${s.completed_tickets}</div><div class="stat-label">Completed</div></div>
+    `;
+
+    // Recent tickets
+    document.getElementById('recentTicketsAdmin').innerHTML = res.recent_tickets.length
+      ? res.recent_tickets.map(t => `
+          <div class="ticket-card mb-2">
+            <div class="ticket-ref">${t.ticket_reference}</div>
+            <div class="ticket-title">${t.title}</div>
+            <div class="ticket-meta mt-1">
+              <span>${t.customer_name}</span>
+              <span>${t.category_name}</span>
+              ${Format.statusBadge(t.status)}
+            </div>
+          </div>`).join('')
+      : '<p class="text-muted">No recent tickets</p>';
+
+    // Pending verifications
+    document.getElementById('pendingVerificationsAdmin').innerHTML = res.pending_providers.length
+      ? res.pending_providers.map(p => `
+          <div class="card mb-2" style="padding:1rem">
+            <div style="font-weight:600">${p.full_name}</div>
+            <div class="text-sm text-muted">${p.main_trade} · ${p.email}</div>
+            <div class="flex gap-2 mt-2">
+              <button class="btn btn-primary btn-sm" onclick="verifyProvider(${p.id}, 'approved')">Approve</button>
+              <button class="btn btn-danger btn-sm" onclick="verifyProvider(${p.id}, 'rejected')">Reject</button>
+            </div>
+          </div>`).join('')
+      : '<p class="text-muted">No pending verifications</p>';
+  }
+
+  async function loadAdminProviders() {
+    const container = document.getElementById('adminProvidersTable');
+    container.innerHTML = '<div class="flex-center" style="padding:2rem"><div class="spinner"></div></div>';
+    const status = document.getElementById('provStatusFilter').value;
+    const search = document.getElementById('provSearch').value;
+    let url = '/api/admin/providers?';
+    if (status) url += 'status=' + status + '&';
+    if (search) url += 'search=' + encodeURIComponent(search) + '&';
+    const res = await API.get(url);
+    if (!res.success) return;
+    if (!res.providers.length) { container.innerHTML = '<p class="text-muted">No providers found</p>'; return; }
+    container.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Email</th><th>Trade</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>${res.providers.map(p => `
+        <tr>
+          <td style="font-weight:600">${p.full_name}</td>
+          <td class="text-muted">${p.email}</td>
+          <td>${p.main_trade}</td>
+          <td>${Format.statusBadge(p.verification_status)}</td>
+          <td>
+            <div style="display:flex;gap:0.375rem;flex-wrap:wrap">
+              ${p.verification_status !== 'approved' ? '<button class="btn btn-primary btn-sm" onclick="verifyProvider(' + p.id + ', \'approved\')">Approve</button>' : ''}
+              ${p.verification_status !== 'rejected' ? '<button class="btn btn-danger btn-sm" onclick="verifyProvider(' + p.id + ', \'rejected\')">Reject</button>' : ''}
+              ${p.verification_status !== 'pending' ? '<button class="btn btn-ghost btn-sm" onclick="verifyProvider(' + p.id + ', \'pending\')">Reset</button>' : ''}
+            </div>
+          </td>
+        </tr>`).join('')}
+      </tbody></table></div>`;
+  }
+
+  async function verifyProvider(id, status) {
+    const res = await API.put('/api/admin/providers/' + id + '/verification', { status });
+    if (res.success) { Toast.success('Provider ' + status); loadDashboard(); if (document.getElementById('section-providers').style.display !== 'none') loadAdminProviders(); }
+    else Toast.error(res.message);
+  }
+
+  async function loadAdminUsers() {
+    const container = document.getElementById('adminUsersTable');
+    container.innerHTML = '<div class="flex-center" style="padding:2rem"><div class="spinner"></div></div>';
+    const search = document.getElementById('userSearch').value;
+    const role = document.getElementById('userRoleFilter').value;
+    let url = '/api/admin/users?';
+    if (search) url += 'search=' + encodeURIComponent(search) + '&';
+    if (role) url += 'role=' + role + '&';
+    const res = await API.get(url);
+    if (!res.success) return;
+    if (!res.users.length) { container.innerHTML = '<p class="text-muted">No users found</p>'; return; }
+    container.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Joined</th><th>Actions</th></tr></thead>
+      <tbody>${res.users.map(u => `
+        <tr>
+          <td style="font-weight:600">${u.full_name}</td>
+          <td class="text-muted">${u.email}</td>
+          <td>${Format.statusBadge(u.role)}</td>
+          <td>${u.account_status === 'active' ? '<span class="badge badge-approved">Active</span>' : '<span class="badge badge-cancelled">Suspended</span>'}</td>
+          <td class="text-muted">${Format.date(u.created_at)}</td>
+          <td>
+            ${u.account_status === 'active'
+              ? '<button class="btn btn-danger btn-sm" onclick="toggleUserStatus(' + u.id + ', \'suspended\')">Suspend</button>'
+              : '<button class="btn btn-primary btn-sm" onclick="toggleUserStatus(' + u.id + ', \'active\')">Activate</button>'}
+          </td>
+        </tr>`).join('')}
+      </tbody></table></div>`;
+  }
+
+  async function toggleUserStatus(id, status) {
+    const res = await API.put('/api/admin/users/' + id + '/status', { status });
+    if (res.success) { Toast.success('User ' + status); loadAdminUsers(); }
+    else Toast.error(res.message);
+  }
+
+  async function loadAdminTickets() {
+    const container = document.getElementById('adminTicketsTable');
+    container.innerHTML = '<div class="flex-center" style="padding:2rem"><div class="spinner"></div></div>';
+    const status = document.getElementById('ticketStatusFilter').value;
+    const search = document.getElementById('ticketSearch').value;
+    let url = '/api/admin/requests?';
+    if (status) url += 'status=' + status + '&';
+    if (search) url += 'search=' + encodeURIComponent(search) + '&';
+    const res = await API.get(url);
+    if (!res.success) return;
+    if (!res.requests.length) { container.innerHTML = '<p class="text-muted">No tickets found</p>'; return; }
+    container.innerHTML = `<div class="table-wrap"><table>
+      <thead><tr><th>Ticket</th><th>Title</th><th>Customer</th><th>Provider</th><th>Category</th><th>Status</th><th>Date</th></tr></thead>
+      <tbody>${res.requests.map(r => `
+        <tr>
+          <td class="ticket-ref">${r.ticket_reference}</td>
+          <td style="max-width:200px">${r.title}</td>
+          <td>${r.customer_name}</td>
+          <td class="text-muted">${r.provider_name || '—'}</td>
+          <td>${r.category_name}</td>
+          <td>${Format.statusBadge(r.status)}</td>
+          <td class="text-muted">${Format.date(r.created_at)}</td>
+        </tr>`).join('')}
+      </tbody></table></div>`;
+  }
+
+  async function loadAdminCategories() {
+    const res = await API.get('/api/categories?active=false');
+    if (!res.success) return;
+    document.getElementById('adminCategoriesContent').innerHTML = `
+      <div class="table-wrap"><table>
+        <thead><tr><th>Icon</th><th>Name</th><th>Slug</th><th>Starting Price</th><th>Providers</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>${res.categories.map(c => `
+          <tr>
+            <td style="font-size:1.5rem">${c.icon}</td>
+            <td style="font-weight:600">${c.name}</td>
+            <td class="text-muted">${c.slug}</td>
+            <td>₹${c.starting_price}</td>
+            <td>${c.provider_count || 0}</td>
+            <td>${c.is_active ? '<span class="badge badge-approved">Active</span>' : '<span class="badge badge-cancelled">Inactive</span>'}</td>
+            <td>
+              <button class="btn btn-${c.is_active ? 'danger' : 'primary'} btn-sm" onclick="toggleCategory(${c.id}, ${c.is_active ? 0 : 1})">
+                ${c.is_active ? 'Disable' : 'Enable'}
+              </button>
+            </td>
+          </tr>`).join('')}
+        </tbody></table></div>`;
+  }
+
+  async function toggleCategory(id, active) {
+    const res = await API.put('/api/categories/' + id, { is_active: active });
+    if (res.success) { Toast.success('Category updated'); loadAdminCategories(); }
+    else Toast.error(res.message);
+  }
+
+  async function loadAdminReviews() {
+    const res = await API.get('/api/admin/reviews');
+    if (!res.success) return;
+    if (!res.reviews.length) { document.getElementById('adminReviewsTable').innerHTML = '<p class="text-muted">No reviews yet</p>'; return; }
+    document.getElementById('adminReviewsTable').innerHTML = `
+      <div class="table-wrap"><table>
+        <thead><tr><th>Customer</th><th>Provider</th><th>Rating</th><th>Comment</th><th>Ticket</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody>${res.reviews.map(r => `
+          <tr>
+            <td>${r.customer_name}</td>
+            <td>${r.provider_name}</td>
+            <td style="color:#f59e0b;font-weight:700">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</td>
+            <td style="max-width:200px">${r.comment || '—'}</td>
+            <td class="ticket-ref">${r.ticket_reference}</td>
+            <td class="text-muted">${Format.date(r.created_at)}</td>
+            <td>
+              <button class="btn btn-${r.is_moderated ? 'primary' : 'danger'} btn-sm" onclick="moderateReview(${r.id}, ${r.is_moderated ? 0 : 1})">
+                ${r.is_moderated ? 'Restore' : 'Hide'}
+              </button>
+            </td>
+          </tr>`).join('')}
+        </tbody></table></div>`;
+  }
+
+  async function moderateReview(id, moderate) {
+    const res = await API.put('/api/admin/reviews/' + id + '/moderate', { moderate });
+    if (res.success) { Toast.success('Review updated'); loadAdminReviews(); }
+    else Toast.error(res.message);
+  }
+
+  init();
+</script>
+</body>
+</html>
